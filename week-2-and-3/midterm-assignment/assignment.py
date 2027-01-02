@@ -90,7 +90,14 @@ def choose_action(q_table, state_index, epsilon):
     If multiple actions tie for the maximum, randomly choose among them.
     Return an integer action in {0, 1, 2, 3}.
     """
-    raise NotImplementedError("Implement epsilon-greedy action selection")
+    # raise NotImplementedError("Implement epsilon-greedy action selection")
+    #explore
+    if np.random.rand() < epsilon:
+      return int(np.random.randint(4))
+    # exploit and breaking ties randomly
+    values = q_table[state_index]
+    best_actions = np.flatnonzero(values == np.max(values))
+    return int(np.random.choice(best_actions))
 
 
 def train_sarsa(env, episodes=1200, alpha=0.15, gamma=0.95,
@@ -112,7 +119,30 @@ def train_sarsa(env, episodes=1200, alpha=0.15, gamma=0.95,
     q_table = np.zeros((env.rows * env.cols, 4), dtype=float)
     episode_rewards = []
     # TODO: implement the training loop described in the README.
-    raise NotImplementedError("Implement SARSA training")
+    # raise NotImplementedError("Implement SARSA training")
+    for episode in range(episodes):
+      st = env.state_index(env.reset())
+      ac = choose_action(q_table, st, epsilon)
+      total_reward = 0.0
+      done = False
+
+      while not done:
+        next_state, reward, done = env.step(ac)
+        st_next = env.state_index(next_state)
+        total_reward += reward
+
+        if done:
+          ac_next = None
+          target = reward
+        else:
+          ac_next = choose_action(q_table, st_next, epsilon)
+          target = reward + gamma*q_table[st_next, ac_next]
+
+        q_table[st, ac] += alpha * (target - q_table[st, ac])
+        st, ac = st_next, ac_next
+
+      episode_rewards.append(total_reward)
+      epsilon = max(epsilon_min, epsilon * epsilon_decay)
     return q_table, episode_rewards
 
 
@@ -134,7 +164,28 @@ def train_q_learning(env, episodes=1200, alpha=0.15, gamma=0.95,
     q_table = np.zeros((env.rows * env.cols, 4), dtype=float)
     episode_rewards = []
     # TODO: implement the training loop described in the README.
-    raise NotImplementedError("Implement Q-Learning training")
+    # raise NotImplementedError("Implement Q-Learning training")
+    for episode in range(episodes):
+      st = env.state_index(env.reset())
+      total_reward = 0.0
+      done = False
+
+      while not done:
+        ac = choose_action(q_table, st, epsilon)
+        next_state, reward, done = env.step(ac)
+        s_next = env.state_index(next_state)
+        total_reward += reward
+
+        if done:
+          target = reward
+        else:
+          target = reward + gamma * np.max(q_table[s_next])
+
+        q_table[st, ac] += alpha * (target - q_table[st, ac])
+        st = s_next
+
+      episode_rewards.append(total_reward)
+      epsilon = max(epsilon_min, epsilon * epsilon_decay)
     return q_table, episode_rewards
 
 
